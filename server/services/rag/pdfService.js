@@ -1,18 +1,25 @@
 import fs from "fs/promises";
-import pdf from "pdf-parse";
+import { PDFParse } from "pdf-parse";
 
 const extractPDFText = async (filePath) => {
+  let parser;
+
   try {
     // Read PDF file
     const fileBuffer = await fs.readFile(filePath);
 
-    // Extract text from PDF
-    const pdfData = await pdf(fileBuffer);
+    // Initialize PDF parser
+    parser = new PDFParse({
+      data: fileBuffer,
+    });
+
+    // Extract PDF text
+    const result = await parser.getText();
 
     return {
       success: true,
-      text: pdfData.text,
-      totalPages: pdfData.numpages,
+      text: result.text,
+      totalPages: result.total,
     };
   } catch (error) {
     console.error("PDF Extraction Error:", error.message);
@@ -23,6 +30,10 @@ const extractPDFText = async (filePath) => {
       totalPages: 0,
       error: error.message,
     };
+  } finally {
+    if (parser) {
+      await parser.destroy();
+    }
   }
 };
 
