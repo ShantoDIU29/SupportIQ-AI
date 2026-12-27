@@ -6,6 +6,7 @@ import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import knowledgeRoutes from "./routes/knowledgeRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js";
 
 import connectDB from "./config/db.js";
 
@@ -16,6 +17,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use("/api/chat", chatRoutes);
 
 // API Routes
 app.use("/api/auth", authRoutes);
