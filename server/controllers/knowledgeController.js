@@ -1,36 +1,77 @@
+
+
 import KnowledgeBase from "../models/KnowledgeBase.js";
 import fs from "fs/promises";
 import path from "path";
-// @desc    Upload PDF to knowledge base
-// @route   POST /api/knowledge/upload
-// @access  Admin only
 
+// Upload PDF
 export const uploadKnowledge = async (req, res) => {
   try {
-    // Check uploaded file
     if (!req.file) {
       return res.status(400).json({
         success: false,
         message: "Please upload a PDF file.",
       });
     }
-import KnowledgeBase from "../models/KnowledgeBase.js";
 
+    const { title, description } = req.body;
 
-export const uploadKnowledge = async (req, res) => {
- 
+    if (!title || !title.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Document title is required.",
+      });
+    }
+
+    const document = await KnowledgeBase.create({
+      title: title.trim(),
+      description: description || "",
+      fileName: req.file.originalname,
+      filePath: req.file.path,
+      fileType: req.file.mimetype,
+      fileSize: req.file.size,
+      uploadedBy: req.user._id,
+      status: "processing",
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Knowledge document uploaded successfully.",
+      document,
+    });
+  } catch (error) {
+    console.error("Upload Knowledge Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to upload knowledge document.",
+    });
+  }
 };
 
+// Get all knowledge documents
 export const getAllKnowledge = async (req, res) => {
-  
+  try {
+    const documents = await KnowledgeBase.find({})
+      .populate("uploadedBy", "name email")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      total: documents.length,
+      documents,
+    });
+  } catch (error) {
+    console.error("Get Knowledge Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch knowledge documents.",
+    });
+  }
 };
-import fs from "fs/promises";
-import path from "path";
 
-// @desc    Delete knowledge document
-// @route   DELETE /api/knowledge/:id
-// @access  Admin only
-
+// Delete knowledge document
 export const deleteKnowledge = async (req, res) => {
   try {
     const document = await KnowledgeBase.findById(req.params.id);
@@ -42,24 +83,22 @@ export const deleteKnowledge = async (req, res) => {
       });
     }
 
-    // Delete PDF file from local storage
-    try {
-      const uploadRoot = path.resolve("uploads/knowledge-base");
-      const filePath = path.resolve(document.filePath);
+    const uploadRoot = path.resolve("uploads/knowledge-base");
+    const filePath = path.resolve(document.filePath);
 
-      if (
-        filePath.startsWith(uploadRoot + path.sep) &&
-        filePath.endsWith(".pdf")
-      ) {
+    if (
+      filePath.startsWith(uploadRoot + path.sep) &&
+      filePath.endsWith(".pdf")
+    ) {
+      try {
         await fs.unlink(filePath);
-      }
-    } catch (fileError) {
-      if (fileError.code !== "ENOENT") {
-        throw fileError;
+      } catch (fileError) {
+        if (fileError.code !== "ENOENT") {
+          throw fileError;
+        }
       }
     }
 
-    // Delete document from MongoDB
     await KnowledgeBase.findByIdAndDelete(req.params.id);
 
     res.status(200).json({
@@ -72,42 +111,6 @@ export const deleteKnowledge = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to delete knowledge document.",
-    });
-  }
-};
-    const { title, description } = req.body;
-
-    // Validate title
-    if (!title || !title.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide a document title.",
-      });
-    }
-
-    // Save document information in MongoDB
-    const knowledge = await KnowledgeBase.create({
-      title: title.trim(),
-      description: description || "",
-      fileName: req.file.originalname,
-      filePath: req.file.path,
-      fileType: req.file.mimetype,
-      fileSize: req.file.size,
-      uploadedBy: req.user._id,
-      status: "processing",
-    });
-
-    return res.status(201).json({
-      success: true,
-      message: "PDF uploaded successfully.",
-      knowledge,
-    });
-  } catch (error) {
-    console.error("Knowledge Upload Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to upload PDF.",
     });
   }
 };
