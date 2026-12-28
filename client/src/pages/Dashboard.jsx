@@ -1,44 +1,108 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  Users,
+  UserRound,
+  MessageSquare,
+  MessagesSquare,
+  FileText,
+  Activity,
+  ShieldCheck,
+} from "lucide-react";
+
 import Sidebar from "../components/dashboard/Sidebar";
 import Topbar from "../components/dashboard/Topbar";
 import StatCard from "../components/dashboard/StatCard";
-import ConversationTable from "../components/dashboard/ConversationTable";
-import AnalyticsChart from "../components/dashboard/AnalyticsChart";
+import adminService from "../services/adminService";
 
 function Dashboard() {
   const [activePage, setActivePage] = useState("Overview");
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const stats = [
-    {
-      title: "Total Conversations",
-      value: "2,458",
-      change: "+12.8%",
-      description: "vs. last month",
-      type: "conversations",
-    },
-    {
-      title: "AI Resolved",
-      value: "1,892",
-      change: "+18.2%",
-      description: "vs. last month",
-      type: "resolved",
-    },
-    {
-      title: "Resolution Rate",
-      value: "76.9%",
-      change: "+5.4%",
-      description: "vs. last month",
-      type: "rate",
-    },
-    {
-      title: "Avg. Response Time",
-      value: "1.2s",
-      change: "-0.8s",
-      description: "vs. last month",
-      type: "response",
-    },
-  ];
+  const user = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "{}");
+    } catch {
+      return {};
+    }
+  })();
+
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await adminService.getDashboardStats();
+
+        if (response.success) {
+          setStats(response.stats);
+        } else {
+          setError("Unable to load dashboard statistics.");
+        }
+      } catch (err) {
+        setError(
+          err.response?.data?.message ||
+            "Failed to connect to the server. Please try again."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardStats();
+  }, []);
+
+  const statCards = stats
+    ? [
+        {
+          title: "Total Users",
+          value: stats.totalUsers,
+          type: "users",
+          icon: Users,
+        },
+        {
+          title: "Total Customers",
+          value: stats.totalCustomers,
+          type: "customers",
+          icon: UserRound,
+        },
+        {
+          title: "Total Conversations",
+          value: stats.totalConversations,
+          type: "conversations",
+          icon: MessageSquare,
+        },
+        {
+          title: "Total Messages",
+          value: stats.totalMessages,
+          type: "messages",
+          icon: MessagesSquare,
+        },
+      ]
+    : [];
+
+  const overviewItems = stats
+    ? [
+        {
+          label: "Active Conversations",
+          value: stats.activeConversations,
+          icon: Activity,
+        },
+        {
+          label: "Admin Accounts",
+          value: stats.totalAdmins,
+          icon: ShieldCheck,
+        },
+        {
+          label: "Knowledge Base Documents",
+          value: stats.totalKnowledgeBases,
+          icon: FileText,
+        },
+      ]
+    : [];
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900">
@@ -56,108 +120,132 @@ function Dashboard() {
             <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
                 <p className="mb-2 text-sm font-medium text-slate-500">
-                  Monday, December 21, 2026
+                  {new Date().toLocaleDateString("en-US", {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
                 </p>
+
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                  Welcome back, Admin 👋
+                  Welcome back, {user.name || "Admin"} 👋
                 </h1>
+
                 <p className="mt-2 text-sm text-slate-500">
-                  Here's what's happening with your support team today.
+                  Monitor your SupportIQ AI platform from one place.
                 </p>
               </div>
 
               <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 shadow-sm">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                Demo Dashboard Data
+                Live Database Statistics
               </div>
             </section>
 
-            {/* Analytics Cards */}
+            {/* Statistics */}
             <section>
               <div className="mb-4">
                 <h2 className="text-lg font-bold text-slate-900">
-                  Overview
+                  Platform Overview
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Monitor your customer support performance.
+                  Real statistics retrieved from your database.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {stats.map((stat) => (
-                  <StatCard key={stat.title} {...stat} />
-                ))}
-              </div>
-            </section>
-
-            {/* Analytics */}
-            <section className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-              <div className="min-w-0 xl:col-span-2">
-                <AnalyticsChart />
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 className="text-lg font-bold text-slate-900">
-                  AI Performance
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Your AI assistant's performance summary.
-                </p>
-
-                <div className="mt-7 space-y-6">
-                  <div>
-                    <div className="mb-2 flex justify-between text-sm">
-                      <span className="font-medium text-slate-600">
-                        AI Resolution
-                      </span>
-                      <span className="font-bold text-slate-900">76.9%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full w-[76.9%] rounded-full bg-indigo-500" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-2 flex justify-between text-sm">
-                      <span className="font-medium text-slate-600">
-                        Customer Satisfaction
-                      </span>
-                      <span className="font-bold text-slate-900">94.2%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full w-[94.2%] rounded-full bg-emerald-500" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-2 flex justify-between text-sm">
-                      <span className="font-medium text-slate-600">
-                        AI Availability
-                      </span>
-                      <span className="font-bold text-slate-900">99.9%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full w-[99.9%] rounded-full bg-sky-500" />
-                    </div>
-                  </div>
+              {loading ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  {[1, 2, 3, 4].map((item) => (
+                    <div
+                      key={item}
+                      className="h-40 animate-pulse rounded-2xl border border-slate-200 bg-white"
+                    />
+                  ))}
                 </div>
-
-                <div className="mt-8 rounded-xl bg-indigo-50 p-4">
-                  <p className="text-sm font-semibold text-indigo-900">
-                    AI is performing well!
+              ) : error ? (
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5">
+                  <p className="font-semibold text-rose-700">
+                    Dashboard Error
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-indigo-700">
-                    Your assistant is handling most customer questions
-                    automatically.
+                  <p className="mt-1 text-sm text-rose-600">
+                    {error}
                   </p>
                 </div>
-              </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  {statCards.map((stat) => {
+                    const Icon = stat.icon;
+
+                    return (
+                      <article
+                        key={stat.title}
+                        className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-lg sm:p-6"
+                      >
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <p className="text-sm font-medium text-slate-500">
+                              {stat.title}
+                            </p>
+                            <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">
+                              {stat.value ?? 0}
+                            </h3>
+                          </div>
+
+                          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 transition-all group-hover:bg-indigo-600 group-hover:text-white">
+                            <Icon size={23} />
+                          </div>
+                        </div>
+
+                        <p className="mt-5 text-xs font-medium text-emerald-600">
+                          Current database total
+                        </p>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </section>
 
-            {/* Recent Conversations */}
-            <section>
-              <ConversationTable />
-            </section>
+            {/* Additional Statistics */}
+            {!loading && !error && stats && (
+              <section>
+                <div className="mb-4">
+                  <h2 className="text-lg font-bold text-slate-900">
+                    More Statistics
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Additional information about your support platform.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {overviewItems.map((item) => {
+                    const Icon = item.icon;
+
+                    return (
+                      <div
+                        key={item.label}
+                        className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                      >
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                          <Icon size={22} />
+                        </div>
+
+                        <div>
+                          <p className="text-sm text-slate-500">
+                            {item.label}
+                          </p>
+                          <h3 className="mt-1 text-2xl font-bold text-slate-900">
+                            {item.value ?? 0}
+                          </h3>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
           </div>
         </main>
       </div>
