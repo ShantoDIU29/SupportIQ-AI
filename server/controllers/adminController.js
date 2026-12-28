@@ -88,3 +88,42 @@ export const getRecentConversations = async (req, res) => {
     });
   }
 };
+// Get Complete Conversation Details for Admin
+export const getAdminConversationDetails = async (req, res) => {
+  try {
+    const { conversationId } = req.params;
+
+    const conversation = await Conversation.findById(conversationId)
+      .populate("user", "name email")
+      .populate("knowledgeBase", "title")
+      .lean();
+
+    if (!conversation) {
+      return res.status(404).json({
+        success: false,
+        message: "Conversation not found.",
+      });
+    }
+
+    const messages = await Message.find({
+      conversation: conversationId,
+    })
+      .sort({ createdAt: 1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      message: "Conversation details fetched successfully.",
+      conversation,
+      totalMessages: messages.length,
+      messages,
+    });
+  } catch (error) {
+    console.error("Admin Conversation Details Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch conversation details.",
+    });
+  }
+};

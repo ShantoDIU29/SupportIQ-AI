@@ -6,6 +6,7 @@ import { adminOnly } from "../middleware/adminMiddleware.js";
 import {
   getDashboardStats,
   getRecentConversations,
+  getAdminConversationDetails,
 } from "../controllers/adminController.js";
 
 const router = express.Router();
@@ -24,6 +25,14 @@ router.get(
   protect,
   adminOnly,
   getRecentConversations
+);
+
+// Admin Conversation Details API
+router.get(
+  "/conversations/:conversationId",
+  protect,
+  adminOnly,
+  getAdminConversationDetails
 );
 
 export default router;
