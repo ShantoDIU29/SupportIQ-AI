@@ -1,9 +1,12 @@
-
 import express from "express";
 
 import { protect } from "../middleware/authMiddleware.js";
 import { adminOnly } from "../middleware/adminMiddleware.js";
-import { getDashboardStats } from "../controllers/adminController.js";
+
+import {
+  getDashboardStats,
+  getRecentConversations,
+} from "../controllers/adminController.js";
 
 const router = express.Router();
 
@@ -13,6 +16,14 @@ router.get(
   protect,
   adminOnly,
   getDashboardStats
+);
+
+// Admin Recent Conversations API
+router.get(
+  "/conversations",
+  protect,
+  adminOnly,
+  getRecentConversations
 );
 
 export default router;

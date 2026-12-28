@@ -12,15 +12,23 @@ import {
 
 import Sidebar from "../components/dashboard/Sidebar";
 import Topbar from "../components/dashboard/Topbar";
-import StatCard from "../components/dashboard/StatCard";
 import adminService from "../services/adminService";
+import ConversationTable from "../components/dashboard/ConversationTable";
 
 function Dashboard() {
   const [activePage, setActivePage] = useState("Overview");
+
+  // Dashboard Statistics
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Recent Conversations
+  const [recentConversations, setRecentConversations] = useState([]);
+  const [conversationsLoading, setConversationsLoading] = useState(true);
+  const [conversationsError, setConversationsError] = useState("");
+
+  // Logged-in User
   const user = (() => {
     try {
       return JSON.parse(localStorage.getItem("user") || "{}");
@@ -29,6 +37,7 @@ function Dashboard() {
     }
   })();
 
+  // Fetch Dashboard Statistics
   useEffect(() => {
     const fetchDashboardStats = async () => {
       try {
@@ -55,35 +64,62 @@ function Dashboard() {
     fetchDashboardStats();
   }, []);
 
+  // Fetch Recent Conversations
+  useEffect(() => {
+    const fetchRecentConversations = async () => {
+      try {
+        setConversationsLoading(true);
+        setConversationsError("");
+
+        const response = await adminService.getRecentConversations();
+
+        if (response.success) {
+          setRecentConversations(response.conversations || []);
+        } else {
+          setConversationsError(
+            "Unable to load recent conversations."
+          );
+        }
+      } catch (err) {
+        setConversationsError(
+          err.response?.data?.message ||
+            "Failed to load recent conversations."
+        );
+      } finally {
+        setConversationsLoading(false);
+      }
+    };
+
+    fetchRecentConversations();
+  }, []);
+
+  // Statistics Cards
   const statCards = stats
     ? [
         {
           title: "Total Users",
           value: stats.totalUsers,
-          type: "users",
           icon: Users,
         },
         {
           title: "Total Customers",
           value: stats.totalCustomers,
-          type: "customers",
           icon: UserRound,
         },
         {
           title: "Total Conversations",
           value: stats.totalConversations,
-          type: "conversations",
           icon: MessageSquare,
         },
         {
           title: "Total Messages",
           value: stats.totalMessages,
-          type: "messages",
           icon: MessagesSquare,
         },
       ]
     : [];
 
+  // Additional Statistics
   const overviewItems = stats
     ? [
         {
@@ -116,6 +152,7 @@ function Dashboard() {
           <Topbar activePage={activePage} />
 
           <div className="mx-auto max-w-[1600px] space-y-8 p-5 sm:p-7 lg:p-9">
+
             {/* Welcome Section */}
             <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
@@ -149,6 +186,7 @@ function Dashboard() {
                 <h2 className="text-lg font-bold text-slate-900">
                   Platform Overview
                 </h2>
+
                 <p className="mt-1 text-sm text-slate-500">
                   Real statistics retrieved from your database.
                 </p>
@@ -168,6 +206,7 @@ function Dashboard() {
                   <p className="font-semibold text-rose-700">
                     Dashboard Error
                   </p>
+
                   <p className="mt-1 text-sm text-rose-600">
                     {error}
                   </p>
@@ -187,6 +226,7 @@ function Dashboard() {
                             <p className="text-sm font-medium text-slate-500">
                               {stat.title}
                             </p>
+
                             <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">
                               {stat.value ?? 0}
                             </h3>
@@ -214,6 +254,7 @@ function Dashboard() {
                   <h2 className="text-lg font-bold text-slate-900">
                     More Statistics
                   </h2>
+
                   <p className="mt-1 text-sm text-slate-500">
                     Additional information about your support platform.
                   </p>
@@ -236,6 +277,7 @@ function Dashboard() {
                           <p className="text-sm text-slate-500">
                             {item.label}
                           </p>
+
                           <h3 className="mt-1 text-2xl font-bold text-slate-900">
                             {item.value ?? 0}
                           </h3>
@@ -246,6 +288,16 @@ function Dashboard() {
                 </div>
               </section>
             )}
+
+            {/* Recent Conversations */}
+            <section>
+              <ConversationTable
+                conversations={recentConversations}
+                loading={conversationsLoading}
+                error={conversationsError}
+              />
+            </section>
+
           </div>
         </main>
       </div>
