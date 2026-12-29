@@ -1,9 +1,6 @@
 
-import {
-  MessageCircle,
-  Clock3,
-  UserRound,
-} from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { MessageCircle, Clock3 } from "lucide-react";
 
 // Generate customer initials
 const getInitials = (name = "Unknown Customer") => {
@@ -57,6 +54,8 @@ function ConversationTable({
   loading = false,
   error = "",
 }) {
+  const navigate = useNavigate();
+
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
 
@@ -157,7 +156,6 @@ function ConversationTable({
                   "No messages yet";
 
                 const status = conversation.status || "active";
-
                 const isActive = status === "active";
 
                 const conversationTime =
@@ -167,7 +165,13 @@ function ConversationTable({
                 return (
                   <tr
                     key={conversation._id}
-                    className="transition hover:bg-slate-50/80"
+                    onClick={() =>
+                      navigate(
+                        `/admin/conversations/${conversation._id}`
+                      )
+                    }
+                    className="cursor-pointer transition hover:bg-indigo-50/50"
+                    title="View conversation details"
                   >
                     {/* Customer */}
                     <td className="px-6 py-4">
@@ -216,7 +220,6 @@ function ConversationTable({
                     <td className="px-6 py-4">
                       <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-slate-400">
                         <Clock3 size={13} />
-
                         {formatTime(conversationTime)}
                       </span>
                     </td>

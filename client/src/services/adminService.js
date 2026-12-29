@@ -1,4 +1,3 @@
-
 import axios from "axios";
 
 const API_URL = "http://localhost:5001/api/admin";
@@ -26,6 +25,18 @@ const adminService = {
     const response = await axios.get(`${API_URL}/conversations`, {
       headers: getAuthHeaders(),
     });
+
+    return response.data;
+  },
+
+  // Get Complete Conversation Details
+  getConversationDetails: async (conversationId) => {
+    const response = await axios.get(
+      `${API_URL}/conversations/${conversationId}`,
+      {
+        headers: getAuthHeaders(),
+      }
+    );
 
     return response.data;
   },
