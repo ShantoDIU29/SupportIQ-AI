@@ -15,7 +15,7 @@ import {
 
 import chatService from "../../services/chatService";
 
-const KNOWLEDGE_BASE_ID = "6b312e7c72bd51e9aaaac7ad";
+const KNOWLEDGE_BASE_ID = "6b36aac2193c430b0a0bbde0";
 
 const ChatWindow = () => {
   const [message, setMessage] = useState("");
