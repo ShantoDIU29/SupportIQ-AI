@@ -11,6 +11,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { useNavigate } from "react-router-dom";
+
 const navigation = [
   {
     title: "WORKSPACE",
@@ -29,10 +31,31 @@ const navigation = [
   },
 ];
 
-function Sidebar({ activePage = "Overview", onNavigate, collapsed = false }) {
+function Sidebar({
+  activePage = "Overview",
+  onNavigate,
+  collapsed = false,
+}) {
+  const navigate = useNavigate();
+
+  // Handle Sidebar Navigation
+  const handleNavigation = (page) => {
+    const routes = {
+      Overview: "/dashboard",
+      Conversations: "/admin/conversations",
+      "Knowledge Base": "/admin/knowledge-base",
+    };
+
+    if (routes[page]) {
+      navigate(routes[page]);
+    }
+
+    onNavigate?.(page);
+  };
+
   return (
     <aside
-      className={`flex h-screen flex-col border-r border-slate-200 bg-white transition-all duration-300 ${
+      className={`fixed left-0 top-0 z-40 flex h-screen flex-col border-r border-slate-200 bg-white transition-all duration-300 ${
         collapsed ? "w-[88px]" : "w-[270px]"
       }`}
     >
@@ -48,6 +71,7 @@ function Sidebar({ activePage = "Overview", onNavigate, collapsed = false }) {
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
                 SupportIQ<span className="text-indigo-600">.</span>
               </h2>
+
               <p className="text-[10px] font-semibold uppercase tracking-[2px] text-slate-400">
                 AI Workspace
               </p>
@@ -78,7 +102,7 @@ function Sidebar({ activePage = "Overview", onNavigate, collapsed = false }) {
                 return (
                   <button
                     key={item.name}
-                    onClick={() => onNavigate?.(item.name)}
+                    onClick={() => handleNavigation(item.name)}
                     title={collapsed ? item.name : undefined}
                     className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-all duration-200 ${
                       isActive
@@ -122,7 +146,7 @@ function Sidebar({ activePage = "Overview", onNavigate, collapsed = false }) {
           )}
 
           <button
-            onClick={() => onNavigate?.("Settings")}
+            onClick={() => handleNavigation("Settings")}
             title={collapsed ? "Settings" : undefined}
             className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-all ${
               activePage === "Settings"
@@ -130,8 +154,14 @@ function Sidebar({ activePage = "Overview", onNavigate, collapsed = false }) {
                 : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
             }`}
           >
-            <Settings size={19} className="shrink-0 group-hover:rotate-45 transition-transform duration-300" />
-            {!collapsed && <span className="text-[13px]">Settings</span>}
+            <Settings
+              size={19}
+              className="shrink-0 transition-transform duration-300 group-hover:rotate-45"
+            />
+
+            {!collapsed && (
+              <span className="text-[13px]">Settings</span>
+            )}
           </button>
         </div>
       </nav>
@@ -143,12 +173,18 @@ function Sidebar({ activePage = "Overview", onNavigate, collapsed = false }) {
             <LifeBuoy size={19} />
           </div>
 
-          <h3 className="text-sm font-bold">Need a hand?</h3>
+          <h3 className="text-sm font-bold">
+            Need a hand?
+          </h3>
+
           <p className="mt-1 text-[11px] leading-5 text-indigo-100">
             Our support team is here to help you.
           </p>
 
-          <button className="mt-3 w-full rounded-lg bg-white px-3 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-50">
+          <button
+            type="button"
+            className="mt-3 w-full rounded-lg bg-white px-3 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-50"
+          >
             Get Support
           </button>
         </div>
@@ -166,6 +202,7 @@ function Sidebar({ activePage = "Overview", onNavigate, collapsed = false }) {
               <p className="truncate text-sm font-bold text-slate-800">
                 Admin User
               </p>
+
               <p className="truncate text-xs text-slate-400">
                 admin@supportiq.ai
               </p>

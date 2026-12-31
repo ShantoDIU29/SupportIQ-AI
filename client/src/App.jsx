@@ -5,7 +5,7 @@ import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminConversationDetails from "./pages/AdminConversationDetails";
-
+import KnowledgeBase from "./pages/KnowledgeBase";
 import ChatWindow from "./components/chat/ChatWindow";
 import AdminConversations from "./pages/AdminConversations";
 function App() {
@@ -28,6 +28,10 @@ function App() {
   <Route path="/login" element={<Login />} />
   <Route path="/register" element={<Register />} />
   <Route path="/chat" element={<ChatWindow />} />
+  <Route
+  path="/admin/knowledge-base"
+  element={<KnowledgeBase />}
+/>
 </Routes>
     </BrowserRouter>
   );
