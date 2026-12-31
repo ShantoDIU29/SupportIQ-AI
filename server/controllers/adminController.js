@@ -1,64 +1,39 @@
-
-import User from "../models/User.js";
-import Conversation from "../models/Conversation.js";
-import Message from "../models/Message.js";
-import KnowledgeBase from "../models/KnowledgeBase.js";
-
-// Get Admin Dashboard Statistics
-export const getDashboardStats = async (req, res) => {
+// Get All Conversations for Admin
+export const getAllConversations = async (req, res) => {
   try {
-    const [
-      totalUsers,
-      totalAdmins,
-      totalCustomers,
-      totalConversations,
-      activeConversations,
-      totalMessages,
-      totalKnowledgeBases,
-    ] = await Promise.all([
-      User.countDocuments(),
-      User.countDocuments({ role: "admin" }),
-      User.countDocuments({ role: "customer" }),
-      Conversation.countDocuments(),
-      Conversation.countDocuments({ status: "active" }),
-      Message.countDocuments(),
-      KnowledgeBase.countDocuments(),
-    ]);
+    const { status, search } = req.query;
 
-    return res.status(200).json({
-      success: true,
-      message: "Admin dashboard data fetched successfully",
-      stats: {
-        totalUsers,
-        totalAdmins,
-        totalCustomers,
-        totalConversations,
-        activeConversations,
-        totalMessages,
-        totalKnowledgeBases,
-      },
-    });
-  } catch (error) {
-    console.error("Admin Dashboard Error:", error);
+    const filter = {};
 
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch admin dashboard data",
-    });
-  }
-};
+    // Filter by conversation status
+    if (status && ["active", "closed"].includes(status)) {
+      filter.status = status;
+    }
 
-// Get Recent Conversations for Admin
-export const getRecentConversations = async (req, res) => {
-  try {
-    const conversations = await Conversation.find()
+    // Search customer name and email
+    if (search?.trim()) {
+      const searchRegex = new RegExp(search.trim(), "i");
+
+      const matchingUsers = await User.find({
+        $or: [
+          { name: searchRegex },
+          { email: searchRegex },
+        ],
+      }).select("_id");
+
+      filter.$or = [
+        { title: searchRegex },
+        { user: { $in: matchingUsers.map((user) => user._id) } },
+      ];
+    }
+
+    const conversations = await Conversation.find(filter)
       .populate("user", "name email")
       .populate("knowledgeBase", "title")
       .sort({ updatedAt: -1 })
-      .limit(5)
       .lean();
 
-    const recentConversations = await Promise.all(
+    const allConversations = await Promise.all(
       conversations.map(async (conversation) => {
         const latestMessage = await Message.findOne({
           conversation: conversation._id,
@@ -76,27 +51,37 @@ export const getRecentConversations = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      total: recentConversations.length,
-      conversations: recentConversations,
+      total: allConversations.length,
+      conversations: allConversations,
     });
   } catch (error) {
-    console.error("Recent Conversations Error:", error);
+    console.error("Get All Conversations Error:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Failed to fetch recent conversations.",
+      message: "Failed to fetch conversations.",
     });
   }
 };
-// Get Complete Conversation Details for Admin
-export const getAdminConversationDetails = async (req, res) => {
+
+// Update Conversation Status
+export const updateConversationStatus = async (req, res) => {
   try {
     const { conversationId } = req.params;
+    const { status } = req.body;
 
-    const conversation = await Conversation.findById(conversationId)
-      .populate("user", "name email")
-      .populate("knowledgeBase", "title")
-      .lean();
+    if (!["active", "closed"].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Status must be active or closed.",
+      });
+    }
+
+    const conversation = await Conversation.findByIdAndUpdate(
+      conversationId,
+      { status },
+      { new: true, runValidators: true }
+    );
 
     if (!conversation) {
       return res.status(404).json({
@@ -105,25 +90,17 @@ export const getAdminConversationDetails = async (req, res) => {
       });
     }
 
-    const messages = await Message.find({
-      conversation: conversationId,
-    })
-      .sort({ createdAt: 1 })
-      .lean();
-
     return res.status(200).json({
       success: true,
-      message: "Conversation details fetched successfully.",
+      message: `Conversation ${status} successfully.`,
       conversation,
-      totalMessages: messages.length,
-      messages,
     });
   } catch (error) {
-    console.error("Admin Conversation Details Error:", error);
+    console.error("Update Conversation Status Error:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Failed to fetch conversation details.",
+      message: "Failed to update conversation status.",
     });
   }
 };
