@@ -1,3 +1,4 @@
+
 import axios from "axios";
 
 const API_URL = "http://localhost:5001/api/admin";
@@ -25,6 +26,32 @@ const adminService = {
     const response = await axios.get(`${API_URL}/conversations`, {
       headers: getAuthHeaders(),
     });
+
+    return response.data;
+  },
+
+  // Get All Conversations with Search and Status Filter
+  getAllConversations: async (params = {}) => {
+    const response = await axios.get(
+      `${API_URL}/conversations/all`,
+      {
+        headers: getAuthHeaders(),
+        params,
+      }
+    );
+
+    return response.data;
+  },
+
+  // Update Conversation Status
+  updateConversationStatus: async (conversationId, status) => {
+    const response = await axios.patch(
+      `${API_URL}/conversations/${conversationId}/status`,
+      { status },
+      {
+        headers: getAuthHeaders(),
+      }
+    );
 
     return response.data;
   },
