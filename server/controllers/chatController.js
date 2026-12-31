@@ -6,14 +6,15 @@ import KnowledgeBase from "../models/KnowledgeBase.js";
 import retrieveRelevantChunks from "../services/rag/retrievalService.js";
 import generateAnswer from "../services/ai/answerService.js";
 
-// @desc    Send a customer message and get AI response
-// @route   POST /api/chat
-// @access  Private
+// @desc Send a customer message and get AI response
+// @route POST /api/chat
+// @access Private
+
 export const sendMessage = async (req, res) => {
   try {
     const { question, knowledgeBaseId, conversationId } = req.body;
 
-    // Validate input
+    // Validate question
     if (!question || !question.trim()) {
       return res.status(400).json({
         success: false,
@@ -21,6 +22,7 @@ export const sendMessage = async (req, res) => {
       });
     }
 
+    // Validate Knowledge Base ID
     if (!knowledgeBaseId) {
       return res.status(400).json({
         success: false,
@@ -28,11 +30,11 @@ export const sendMessage = async (req, res) => {
       });
     }
 
-    // Check Knowledge Base
+    // Find completed Knowledge Base
     const knowledgeBase = await KnowledgeBase.findOne({
       _id: knowledgeBaseId,
       status: "completed",
-    });
+    }).select("title fileName");
 
     if (!knowledgeBase) {
       return res.status(404).json({
@@ -83,7 +85,16 @@ export const sendMessage = async (req, res) => {
     // Generate AI answer
     const answer = await generateAnswer(question, relevantChunks);
 
-    // Save AI response and source references
+    // Prepare source references
+    const sources = relevantChunks.map((chunk) => ({
+      chunkId: chunk._id,
+      chunkIndex: chunk.chunkIndex,
+      documentId: knowledgeBase._id,
+      documentTitle: knowledgeBase.title,
+      fileName: knowledgeBase.fileName,
+    }));
+
+    // Save AI response
     const aiMessage = await Message.create({
       conversation: conversation._id,
       sender: "ai",
@@ -97,9 +108,10 @@ export const sendMessage = async (req, res) => {
       conversationId: conversation._id,
       customerMessage,
       aiMessage,
+      sources,
     });
   } catch (error) {
-    console.error("Chat Controller Error:", error.message);
+    console.error("Chat Controller Error:", error);
 
     return res.status(500).json({
       success: false,

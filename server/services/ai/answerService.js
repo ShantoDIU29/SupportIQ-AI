@@ -15,27 +15,30 @@ const generateAnswer = async (question, contextChunks) => {
     }
 
     if (!Array.isArray(contextChunks) || contextChunks.length === 0) {
-      return "Sorry, I couldn't find relevant information in our knowledge base.";
+      return "Sorry, I couldn't find that information in our knowledge base.";
     }
 
-    // Combine retrieved chunks into context
     const context = contextChunks
-      .map((chunk, index) => `Context ${index + 1}:\n${chunk.text}`)
+      .map(
+        (chunk, index) =>
+          `Source ${index + 1}:\n${chunk.text}`
+      )
       .join("\n\n");
 
-    // AI Prompt
     const prompt = `
 You are SupportIQ AI, a professional customer support assistant.
 
-Your task is to answer customer questions using ONLY the provided context.
+Answer the customer's question using ONLY the provided knowledge base context.
 
 STRICT RULES:
-1. Use only the information available in the context.
-2. Do not invent or assume any information.
-3. If the answer is not available in the context, clearly say:
+1. Never use outside knowledge.
+2. Never invent, assume, or guess information.
+3. If the context does not contain the answer, say:
    "Sorry, I couldn't find that information in our knowledge base."
-4. Keep answers clear, friendly, and professional.
-5. Answer in the same language as the customer's question.
+4. Answer in the same language as the customer.
+5. Keep the answer clear, friendly, and professional.
+6. Do not claim that information is verified unless the context supports it.
+7. If the question asks for multiple details, include only details supported by the context.
 
 KNOWLEDGE BASE CONTEXT:
 ${context}
@@ -46,7 +49,6 @@ ${question}
 ANSWER:
 `;
 
-    // Generate AI Answer
     const response = await ai.models.generateContent({
       model: "gemini-3.5-flash-lite",
       contents: prompt,

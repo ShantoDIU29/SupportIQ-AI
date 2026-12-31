@@ -11,6 +11,8 @@ import {
   History,
   Menu,
   X,
+  BookOpen,
+  FileText,
 } from "lucide-react";
 
 import chatService from "../../services/chatService";
@@ -119,12 +121,13 @@ const ChatWindow = () => {
       setConversationId(response.conversationId);
 
       setMessages((prev) => [
-        ...prev,
-        {
-          sender: "ai",
-          text: response.aiMessage.message,
-        },
-      ]);
+  ...prev,
+  {
+    sender: "ai",
+    text: response.aiMessage.message,
+    sources: response.sources || [],
+  },
+]);
 
       await loadConversations();
     } catch (err) {
@@ -284,9 +287,50 @@ const ChatWindow = () => {
                       : "bg-blue-600 rounded-tr-none"
                   }`}
                 >
-                  <p className="text-sm leading-7 whitespace-pre-wrap">
-                    {msg.text}
-                  </p>
+                  
+<div>
+  <p className="text-sm leading-7 whitespace-pre-wrap">
+    {msg.text}
+  </p>
+
+  {msg.sender === "ai" && msg.sources?.length > 0 && (
+    <div className="mt-4 pt-3 border-t border-slate-700">
+      <div className="flex items-center gap-2 mb-3">
+        <BookOpen size={15} className="text-blue-400" />
+        <span className="text-xs font-semibold text-slate-300">
+          Knowledge Sources
+        </span>
+      </div>
+
+      <div className="space-y-2">
+        {msg.sources.map((source, sourceIndex) => (
+          <div
+            key={source.chunkId || sourceIndex}
+            className="flex items-center gap-3 bg-slate-900/70 border border-slate-700 rounded-lg p-3"
+          >
+            <FileText size={18} className="text-red-400 shrink-0" />
+
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-slate-200 truncate">
+                {source.fileName || source.documentTitle}
+              </p>
+
+              <p className="text-[11px] text-slate-400 mt-1">
+                {source.documentTitle} · Chunk{" "}
+                {(source.chunkIndex ?? 0) + 1}
+              </p>
+            </div>
+
+            <span className="text-[10px] text-green-400">
+              Source
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )}
+</div>
+
                 </div>
               </div>
             ))}
