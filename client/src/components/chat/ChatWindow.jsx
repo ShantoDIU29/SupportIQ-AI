@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 
 import chatService from "../../services/chatService";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 const KNOWLEDGE_BASE_ID = "6b36aac2193c430b0a0bbde0";
 
@@ -289,9 +291,34 @@ const ChatWindow = () => {
                 >
                   
 <div>
-  <p className="text-sm leading-7 whitespace-pre-wrap">
-    {msg.text}
-  </p>
+  <div className="text-sm leading-7 break-words">
+  <ReactMarkdown
+    remarkPlugins={[remarkGfm]}
+    components={{
+      p: ({ children }) => (
+        <p className="mb-2 last:mb-0">{children}</p>
+      ),
+      strong: ({ children }) => (
+        <strong className="font-bold text-white">
+          {children}
+        </strong>
+      ),
+      ul: ({ children }) => (
+        <ul className="list-disc pl-5 my-2 space-y-1">
+          {children}
+        </ul>
+      ),
+      ol: ({ children }) => (
+        <ol className="list-decimal pl-5 my-2 space-y-1">
+          {children}
+        </ol>
+      ),
+      li: ({ children }) => <li>{children}</li>,
+    }}
+  >
+    {msg.text.replace(/\\([*_`])/g, "$1")}
+  </ReactMarkdown>
+</div>
 
   {msg.sender === "ai" && msg.sources?.length > 0 && (
     <div className="mt-4 pt-3 border-t border-slate-700">
