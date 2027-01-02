@@ -8,6 +8,7 @@ import AdminConversationDetails from "./pages/AdminConversationDetails";
 import KnowledgeBase from "./pages/KnowledgeBase";
 import ChatWindow from "./components/chat/ChatWindow";
 import AdminConversations from "./pages/AdminConversations";
+import HandoffRequests from "./pages/HandoffRequests";
 function App() {
   return (
     <BrowserRouter>
@@ -24,6 +25,10 @@ function App() {
     path="/admin/conversations/:conversationId"
     element={<AdminConversationDetails />}
   />
+  <Route
+  path="/admin/handoff-requests"
+  element={<HandoffRequests />}
+/>
 
   <Route path="/login" element={<Login />} />
   <Route path="/register" element={<Register />} />

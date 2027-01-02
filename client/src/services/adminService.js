@@ -1,4 +1,5 @@
 
+
 import axios from "axios";
 
 const API_URL = "http://localhost:5001/api/admin";
@@ -8,6 +9,7 @@ const getAuthHeaders = () => {
 
   return {
     Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
   };
 };
 
@@ -60,6 +62,41 @@ const adminService = {
   getConversationDetails: async (conversationId) => {
     const response = await axios.get(
       `${API_URL}/conversations/${conversationId}`,
+      {
+        headers: getAuthHeaders(),
+      }
+    );
+
+    return response.data;
+  },
+
+  // Get Human Support Handoff Requests
+  getHandoffRequests: async () => {
+    const response = await axios.get(`${API_URL}/handoffs`, {
+      headers: getAuthHeaders(),
+    });
+
+    return response.data;
+  },
+
+  // Assign Conversation to Logged-in Admin
+  assignConversation: async (conversationId) => {
+    const response = await axios.patch(
+      `${API_URL}/conversations/${conversationId}/assign`,
+      {},
+      {
+        headers: getAuthHeaders(),
+      }
+    );
+
+    return response.data;
+  },
+
+  // Send Admin Reply
+  replyToConversation: async (conversationId, message) => {
+    const response = await axios.post(
+      `${API_URL}/conversations/${conversationId}/reply`,
+      { message },
       {
         headers: getAuthHeaders(),
       }

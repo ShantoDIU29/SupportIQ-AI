@@ -1,4 +1,5 @@
 
+
 import {
   Bot,
   LayoutDashboard,
@@ -9,6 +10,7 @@ import {
   Settings,
   LifeBuoy,
   Sparkles,
+  Headset,
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
@@ -19,6 +21,7 @@ const navigation = [
     items: [
       { name: "Overview", icon: LayoutDashboard },
       { name: "Conversations", icon: MessageSquare, badge: "12" },
+      { name: "Handoff Requests", icon: Headset },
       { name: "Knowledge Base", icon: BookOpen },
       { name: "Customers", icon: Users },
     ],
@@ -38,11 +41,11 @@ function Sidebar({
 }) {
   const navigate = useNavigate();
 
-  // Handle Sidebar Navigation
   const handleNavigation = (page) => {
     const routes = {
       Overview: "/dashboard",
       Conversations: "/admin/conversations",
+      "Handoff Requests": "/admin/handoff-requests",
       "Knowledge Base": "/admin/knowledge-base",
     };
 
@@ -71,7 +74,6 @@ function Sidebar({
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
                 SupportIQ<span className="text-indigo-600">.</span>
               </h2>
-
               <p className="text-[10px] font-semibold uppercase tracking-[2px] text-slate-400">
                 AI Workspace
               </p>
@@ -173,9 +175,7 @@ function Sidebar({
             <LifeBuoy size={19} />
           </div>
 
-          <h3 className="text-sm font-bold">
-            Need a hand?
-          </h3>
+          <h3 className="text-sm font-bold">Need a hand?</h3>
 
           <p className="mt-1 text-[11px] leading-5 text-indigo-100">
             Our support team is here to help you.
@@ -202,7 +202,6 @@ function Sidebar({
               <p className="truncate text-sm font-bold text-slate-800">
                 Admin User
               </p>
-
               <p className="truncate text-xs text-slate-400">
                 admin@supportiq.ai
               </p>
