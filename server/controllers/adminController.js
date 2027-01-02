@@ -40,6 +40,7 @@ export const getDashboardStats = async (req, res) => {
     });
   } catch (error) {
     console.error("Admin Dashboard Error:", error);
+
     return res.status(500).json({
       success: false,
       message: "Failed to fetch admin dashboard data",
@@ -77,6 +78,7 @@ export const getRecentConversations = async (req, res) => {
     });
   } catch (error) {
     console.error("Recent Conversations Error:", error);
+
     return res.status(500).json({
       success: false,
       message: "Failed to fetch recent conversations.",
@@ -92,6 +94,7 @@ export const getAdminConversationDetails = async (req, res) => {
     const conversation = await Conversation.findById(conversationId)
       .populate("user", "name email")
       .populate("knowledgeBase", "title")
+      .populate("assignedAdmin", "name email")
       .lean();
 
     if (!conversation) {
@@ -116,6 +119,7 @@ export const getAdminConversationDetails = async (req, res) => {
     });
   } catch (error) {
     console.error("Admin Conversation Details Error:", error);
+
     return res.status(500).json({
       success: false,
       message: "Failed to fetch conversation details.",
@@ -152,6 +156,7 @@ export const getAllConversations = async (req, res) => {
     const conversations = await Conversation.find(filter)
       .populate("user", "name email")
       .populate("knowledgeBase", "title")
+      .populate("assignedAdmin", "name email")
       .sort({ updatedAt: -1 })
       .lean();
 
@@ -175,6 +180,7 @@ export const getAllConversations = async (req, res) => {
     });
   } catch (error) {
     console.error("Get All Conversations Error:", error);
+
     return res.status(500).json({
       success: false,
       message: "Failed to fetch conversations.",
@@ -215,9 +221,158 @@ export const updateConversationStatus = async (req, res) => {
     });
   } catch (error) {
     console.error("Update Conversation Status Error:", error);
+
     return res.status(500).json({
       success: false,
       message: "Failed to update conversation status.",
+    });
+  }
+};
+
+// 6. Get Human Support Requests
+export const getHandoffRequests = async (req, res) => {
+  try {
+    const conversations = await Conversation.find({
+      supportStatus: { $in: ["requested", "assigned"] },
+    })
+      .populate("user", "name email")
+      .populate("knowledgeBase", "title")
+      .populate("assignedAdmin", "name email")
+      .sort({ handoffRequestedAt: -1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      total: conversations.length,
+      conversations,
+    });
+  } catch (error) {
+    console.error("Get Handoff Requests Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch handoff requests.",
+    });
+  }
+};
+
+// 7. Assign Admin to Conversation
+export const assignConversation = async (req, res) => {
+  try {
+    const { conversationId } = req.params;
+
+    const conversation = await Conversation.findById(conversationId);
+
+    if (!conversation) {
+      return res.status(404).json({
+        success: false,
+        message: "Conversation not found.",
+      });
+    }
+
+    if (conversation.supportStatus === "resolved") {
+      return res.status(400).json({
+        success: false,
+        message: "Support request already resolved.",
+      });
+    }
+
+    if (!["requested", "assigned"].includes(conversation.supportStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: "No human support request found.",
+      });
+    }
+
+    conversation.supportStatus = "assigned";
+    conversation.assignedAdmin = req.user._id;
+
+    await conversation.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Conversation assigned successfully.",
+      conversation,
+    });
+  } catch (error) {
+    console.error("Assign Conversation Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to assign conversation.",
+    });
+  }
+};
+
+// 8. Admin Reply to Customer
+export const adminReply = async (req, res) => {
+  try {
+    const { conversationId } = req.params;
+    const { message } = req.body;
+
+    if (typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Reply message is required.",
+      });
+    }
+
+    const conversation = await Conversation.findById(conversationId);
+
+    if (!conversation) {
+      return res.status(404).json({
+        success: false,
+        message: "Conversation not found.",
+      });
+    }
+
+    if (conversation.supportStatus === "resolved") {
+      return res.status(400).json({
+        success: false,
+        message: "Support request already resolved.",
+      });
+    }
+
+    if (!["requested", "assigned"].includes(conversation.supportStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: "Human support has not been requested.",
+      });
+    }
+
+    if (
+      conversation.assignedAdmin &&
+      conversation.assignedAdmin.toString() !== req.user._id.toString()
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "This conversation is assigned to another admin.",
+      });
+    }
+
+    conversation.supportStatus = "assigned";
+    conversation.assignedAdmin = req.user._id;
+
+    await conversation.save();
+
+    const newMessage = await Message.create({
+      conversation: conversation._id,
+      sender: "admin",
+      message: message.trim(),
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Admin reply sent successfully.",
+      conversation,
+      newMessage,
+    });
+  } catch (error) {
+    console.error("Admin Reply Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to send admin reply.",
     });
   }
 };

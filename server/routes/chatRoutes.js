@@ -6,6 +6,7 @@ import { sendMessage } from "../controllers/chatController.js";
 import {
   getConversations,
   getConversationMessages,
+  requestHumanSupport,
 } from "../controllers/conversationController.js";
 
 import { protect } from "../middleware/authMiddleware.js";
@@ -23,6 +24,12 @@ router.get(
   "/conversations/:conversationId",
   protect,
   getConversationMessages
+);
+// Request Human Support
+router.post(
+  "/conversations/:conversationId/handoff",
+  protect,
+  requestHumanSupport
 );
 
 export default router;
